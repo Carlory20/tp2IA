@@ -1,15 +1,13 @@
 package ht.mbds.carlory.tp2carloryeliantus.jsf;
 
-import dev.langchain4j.data.message.AiMessage;
-import dev.langchain4j.data.message.ChatMessage;
-import dev.langchain4j.data.message.SystemMessage;
-import dev.langchain4j.data.message.UserMessage;
+import ht.mbds.carlory.tp2carloryeliantus.llm.LlmClient;
+import jakarta.faces.application.FacesMessage;
 import jakarta.faces.context.FacesContext;
+import jakarta.faces.model.SelectItem;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 
-import java.io.IOException;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,80 +16,97 @@ import java.util.List;
 @ViewScoped
 public class Bb implements Serializable {
 
-    @Inject
-    private LlmService llmService;
-
     private String roleSysteme;
     private boolean roleSystemeChangeable = true;
+    private List<SelectItem> listeRolesSysteme;
+
     private String question;
     private String reponse;
     private StringBuilder conversation = new StringBuilder();
 
-    // Stocké comme String[] {role, contenu} pour la sérialisation (@ViewScoped)
-    private List<String[]> messageHistory = new ArrayList<>();
+    @Inject
+    private LlmClient llmClient;
 
-    public List<String> getRolesSysteme() {
-        return List.of(
-                "Tu es un assistant utile et bienveillant.",
-                "Tu es un traducteur professionnel.",
-                "Tu es un guide touristique passionné."
-        );
-    }
+    @Inject
+    private FacesContext facesContext;
 
-    public void envoyer() {
-        reponse = llmService.envoyer(construireMessages());
-
-        if (roleSystemeChangeable) {
-            if (roleSysteme != null && !roleSysteme.isEmpty()) {
-                messageHistory.add(new String[]{"system", roleSysteme});
-            }
-            roleSystemeChangeable = false;
-        }
-        messageHistory.add(new String[]{"user", question});
-        messageHistory.add(new String[]{"ai", reponse});
-
-        afficherConversation();
-    }
-
-    public void nouveauChat() {
-        try {
-            FacesContext.getCurrentInstance().getExternalContext()
-                    .redirect("index.xhtml");
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    private List<ChatMessage> construireMessages() {
-        List<ChatMessage> messages = new ArrayList<>();
-
-        if (messageHistory.isEmpty() && roleSysteme != null && !roleSysteme.isEmpty()) {
-            messages.add(SystemMessage.from(roleSysteme));
-        }
-
-        for (String[] entry : messageHistory) {
-            switch (entry[0]) {
-                case "system" -> messages.add(SystemMessage.from(entry[1]));
-                case "user"   -> messages.add(UserMessage.from(entry[1]));
-                case "ai"     -> messages.add(AiMessage.from(entry[1]));
-            }
-        }
-
-        messages.add(UserMessage.from(question));
-        return messages;
-    }
-
-    private void afficherConversation() {
-        conversation.append("Vous : ").append(question).append("\n\n");
-        conversation.append("IA   : ").append(reponse).append("\n\n");
-        conversation.append("---\n\n");
+    public Bb() {
     }
 
     public String getRoleSysteme() { return roleSysteme; }
     public void setRoleSysteme(String roleSysteme) { this.roleSysteme = roleSysteme; }
+
     public boolean isRoleSystemeChangeable() { return roleSystemeChangeable; }
+
     public String getQuestion() { return question; }
     public void setQuestion(String question) { this.question = question; }
+
     public String getReponse() { return reponse; }
+    public void setReponse(String reponse) { this.reponse = reponse; }
+
     public String getConversation() { return conversation.toString(); }
+    public void setConversation(String conversation) { this.conversation = new StringBuilder(conversation); }
+
+
+    public String envoyer() {
+        if (question == null || question.isBlank()) {
+            FacesMessage message = new FacesMessage(FacesMessage.SEVERITY_ERROR,
+                    "Texte question vide", "Il manque le texte de la question");
+            facesContext.addMessage(null, message);
+            return null;
+        }
+
+        if (this.conversation.isEmpty()) {
+            llmClient.setSystemRole(this.roleSysteme);
+            this.roleSystemeChangeable = false;
+        }
+
+        try {
+            this.reponse = llmClient.chat(this.question);
+            afficherConversation();
+        } catch (Exception e) {
+            String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            FacesMessage message = new FacesMessage(FacesMessage.SEVERITY_ERROR,
+                    "Erreur LLM", msg);
+            facesContext.addMessage(null, message);
+        }
+        return null;
+    }
+
+
+    public String nouveauChat() {
+        return "index";
+    }
+
+    private void afficherConversation() {
+        conversation.append("== User:\n").append(question).append("\n== IA:\n").append(reponse).append("\n\n");
+    }
+
+    public List<SelectItem> getRolesSysteme() {
+        if (this.listeRolesSysteme == null) {
+            this.listeRolesSysteme = new ArrayList<>();
+
+            String role = """
+                    You are a helpful assistant. You help the user to find the information they need.
+                    If the user type a question, you answer it.
+                    """;
+            this.listeRolesSysteme.add(new SelectItem(role, "Assistant"));
+
+            role = """
+                    You are an interpreter. You translate from English to French and from French to English.
+                    If the user type a French text, you translate it into English.
+                    If the user type an English text, you translate it into French.
+                    If the text contains only one to three words, give some examples of usage of these words in English.
+                    """;
+            this.listeRolesSysteme.add(new SelectItem(role, "Traducteur Anglais-Français"));
+
+            role = """
+                    Your are a travel guide. If the user type the name of a country or of a town,
+                    you tell them what are the main places to visit in the country or the town
+                    and you tell them the average price of a meal.
+                    """;
+            this.listeRolesSysteme.add(new SelectItem(role, "Guide touristique"));
+        }
+        return this.listeRolesSysteme;
+    }
 }

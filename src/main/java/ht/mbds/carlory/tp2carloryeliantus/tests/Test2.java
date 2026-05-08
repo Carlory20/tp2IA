@@ -11,15 +11,21 @@ import java.util.List;
 
 public class Test2 {
 
-    // Tarifs indicatifs gemini-2.5-flash en dollars par million de tokens
-    private static final double COUT_INPUT_PAR_MILLION  = 0.075;
-    private static final double COUT_OUTPUT_PAR_MILLION = 0.30;
+    private static final double COUT_INPUT_PAR_MILLION  = 0.10;
+    private static final double COUT_OUTPUT_PAR_MILLION = 0.40;
 
     public static void main(String[] args) {
+        String llmKey = System.getenv("GEMINI_KEY");
+        if (llmKey == null) {
+            System.out.println("La variable d'environnement GEMINI_KEY n'est pas définie.");
+            return;
+        }
+
         ChatModel model = GoogleAiGeminiChatModel.builder()
-                .apiKey(System.getenv("GEMINI_KEY"))
+                .apiKey(llmKey)
                 .modelName("gemini-2.5-flash")
                 .temperature(0.7)
+                .maxRetries(5)
                 .build();
 
         String question = "Quelle est la capitale de la France ?";

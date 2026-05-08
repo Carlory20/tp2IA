@@ -1,0 +1,12 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Test6" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="ht.mbds.carlory.tp2carloryeliantus.tests.Test6" />
+    <module name="tp2CarloryEliantus" />
+    <envs>
+      <env name="GEMINI_KEY" value="AIzaSyCPUAyt8noLobdiF8lQETpAzLK1uFRz9RY" />
+    </envs>
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

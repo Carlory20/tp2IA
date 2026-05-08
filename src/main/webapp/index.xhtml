@@ -1,72 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml"
-      xmlns:h="http://xmlns.jcp.org/jsf/html"
-      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
       xmlns:p="http://primefaces.org/ui">
 <h:head>
+    <h:outputStylesheet name="css/mycsslayout.css"/>
+    <h:outputScript name="js/script.js" target="head"/>
     <title>Chat IA — TP2 Carlory Eliantus</title>
-    <h:outputStylesheet library="css" name="style.css"/>
 </h:head>
 <h:body>
+    <f:view>
 
-    <h2>Chat avec l'IA — LangChain4j + Gemini</h2>
+        <!-- Messages d'erreur globaux (non liés à un champ) -->
+        <h:messages errorStyle="color: red" showDetail="true" showSummary="false" globalOnly="true"/>
 
-    <h:form id="formChat">
-        <p:panelGrid columns="2" styleClass="topAligned" style="width:100%">
+        <h:form id="form">
 
-            <!-- ===== Colonne gauche : saisie ===== -->
-            <p:panel header="Configuration et question">
+            <p:outputLabel for="rolesysteme" value="Rôle de l'API : "/>
+            <p:selectOneMenu id="rolesysteme" value="#{bb.roleSysteme}" editable="true"
+                             required="true" requiredMessage="Vous devez indiquer le rôle de l'API"
+                             disabled="#{! bb.roleSystemeChangeable}">
+                <f:selectItems value="#{bb.rolesSysteme}"/>
+            </p:selectOneMenu>
+            <h:message for="rolesysteme" errorStyle="color: red"/>
 
-                <h:panelGrid columns="2" cellpadding="5">
-                    <h:outputLabel value="Rôle du système :"/>
-                    <p:selectOneMenu value="#{bb.roleSysteme}" editable="true"
-                                     disabled="#{!bb.roleSystemeChangeable}"
-                                     style="width:300px">
-                        <f:selectItem itemLabel="-- Choisir un rôle --" itemValue=""/>
-                        <f:selectItems value="#{bb.rolesSysteme}"/>
-                    </p:selectOneMenu>
+            <h:outputText value="  "/>
+            <h:commandButton value="Nouveau chat" action="#{bb.nouveauChat}"/>
+
+            <h:panelGrid id="paneltotal" columns="2" columnClasses="topAligned,topAligned">
+
+                <h:panelGrid id="panelgauche" columns="1">
+                    <h:panelGrid id="questionetreponse" columns="1">
+                        <h:panelGroup>
+                            <h:outputText value="Question :"/>
+                            <button type="button" onclick="copyToClipboard('question')">Copier question</button>
+                            <button type="button" onclick="toutEffacer()">Effacer question et réponse</button>
+                        </h:panelGroup>
+                        <h:inputTextarea id="question" value="#{bb.question}" title="Question"
+                                         cols="50" rows="5"/>
+                        <h:commandButton value="Envoyer la question" action="#{bb.envoyer}"/>
+                        <h:panelGroup>
+                            <h:outputText value="Réponse :"/>
+                            <button type="button" onclick="copyToClipboard('reponse')">Copier réponse</button>
+                        </h:panelGroup>
+                        <h:inputTextarea id="reponse" value="#{bb.reponse}" title="Réponse"
+                                         cols="50" rows="15" readonly="true"/>
+                    </h:panelGrid>
                 </h:panelGrid>
 
-                <p:commandButton value="Nouveau chat" action="#{bb.nouveauChat}"
-                                 style="margin: 8px 0;"/>
+                <h:panelGrid id="paneldroit" columns="1" style="vertical-align: top;">
+                    <h:panelGroup>
+                        <h:outputText value="Conversation :"/>
+                        <button type="button" onclick="copyToClipboard('conversation')">Copier conversation</button>
+                    </h:panelGroup>
+                    <h:inputTextarea id="conversation" rows="30" cols="50" readonly="true"
+                                     value="#{bb.conversation}" title="Conversation entière"/>
+                </h:panelGrid>
 
-                <br/>
-                <h:outputLabel value="Votre question :"/>
-                <br/>
-                <p:inputTextarea id="question" value="#{bb.question}"
-                                 rows="5" cols="50" style="width:100%; margin-top:4px;"/>
-                <br/>
-                <p:commandButton value="Envoyer la question" action="#{bb.envoyer}"
-                                 update="formChat" style="margin-top:8px;"/>
-
-                <br/><br/>
-                <h:outputLabel value="Dernière réponse :"/>
-                <br/>
-                <p:inputTextarea id="reponse" value="#{bb.reponse}"
-                                 rows="15" cols="50" readonly="true"
-                                 style="width:100%; background:#f5f5f5; margin-top:4px;"/>
-                <br/>
-                <p:commandButton value="Copier" type="button"
-                                 onclick="copyToClipboard('formChat:reponse')"
-                                 style="margin-right:6px;"/>
-                <p:commandButton value="Effacer" type="button"
-                                 onclick="toutEffacer()"/>
-            </p:panel>
-
-            <!-- ===== Colonne droite : historique ===== -->
-            <p:panel header="Historique de la conversation">
-                <p:inputTextarea id="conversation" value="#{bb.conversation}"
-                                 rows="30" cols="50" readonly="true"
-                                 style="width:100%; background:#f9f9f9;"/>
-                <br/>
-                <p:commandButton value="Copier la conversation" type="button"
-                                 onclick="copyToClipboard('formChat:conversation')"
-                                 style="margin-top:8px;"/>
-            </p:panel>
-
-        </p:panelGrid>
-    </h:form>
-
-    <h:outputScript library="js" name="app.js"/>
+            </h:panelGrid>
+        </h:form>
+    </f:view>
 </h:body>
 </html>
